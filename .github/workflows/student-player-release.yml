@@ -1,0 +1,129 @@
+name: Student Player (Android) — Real Release Build (TEST keys)
+
+# "Real build" = release APK (obfuscated, split-debug-info, release signing),
+# as opposed to the debug APK in student-player.yml.
+#
+# TEST-ONLY: uses a disposable 2-day signing keystore generated in CI
+# (never committed) + the test fixture issuer public key from
+# shared-crypto/fixtures/interop-v1.json. This proves the release pipeline
+# works. It is NOT a production student build — production needs your own
+# long-term Android signing keystore + your own issuer identity public key.
+# See docs/BUILD_VERIFICATION.md and docs/THREAT_MODEL.md.
+#
+# Users app first. PC License Desk (Windows) comes after this passes.
+
+on:
+  push:
+    branches: [main, "arena/*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-release-test:
+    name: Student Player — release APK (TEST signing)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Verify Android SDK (preinstalled on runner)
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME" || ls "$ANDROID_SDK_ROOT" || echo "SDK dir not listed"
+          which keytool apksigner sdkmanager || true
+          keytool -help | head -5
+
+      - name: Set up Flutter 3.50.1
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze (must be 0 issues)
+        run: dart analyze lib test
+
+      - name: Run tests (9 tests expected)
+        run: flutter test
+
+      # --- Disposable TEST signing (CI only, never committed) ---
+      - name: Create disposable TEST signing keystore (2 days, CI only)
+        run: |
+          set -e
+          KS="$GITHUB_WORKSPACE/android-app/android/test-release.jks"
+          echo "Generating disposable TEST keystore at $KS (validity 2 days)"
+          keytool -genkeypair -v \
+            -keystore "$KS" \
+            -alias student-test \
+            -keyalg RSA -keysize 2048 -validity 2 \
+            -storepass "test-ci-only-disposable" \
+            -keypass "test-ci-only-disposable" \
+            -dname "CN=Student Test, OU=Test, O=Test, L=Accra, ST=Greater Accra, C=GH"
+          ls -lh "$KS"
+          cat > android/key.properties <<EOF
+          storeFile=$KS
+          storePassword=test-ci-only-disposable
+          keyAlias=student-test
+          keyPassword=test-ci-only-disposable
+          EOF
+          echo "key.properties created (CI only, gitignored, not uploaded)"
+          ls -lh android/key.properties
+
+      - name: Extract TEST issuer public key from fixture
+        run: |
+          set -e
+          TEST_KEY=$(python3 -c "import json; print(json.load(open('../shared-crypto/fixtures/interop-v1.json'))['issuerPublicKey'])")
+          echo "TEST_ISSUER_KEY=$TEST_KEY" >> "$GITHUB_ENV"
+          echo "Using TEST fixture issuer key (not production): ${TEST_KEY:0:12}..."
+
+      - name: Build release APK (obfuscated, TEST signing)
+        run: |
+          set -e
+          echo "Building RELEASE APK with TEST issuer key + disposable signing..."
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols \
+            --dart-define=ISSUER_PUBLIC_KEY_BASE64URL="$TEST_ISSUER_KEY"
+          ls -lh build/app/outputs/flutter-apk/
+
+      - name: Verify APK signature (apksigner)
+        run: |
+          set -e
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          ls -lh "$APK"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -1)
+          echo "Using apksigner: $APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          echo "APK signature verified (TEST key)"
+
+      - name: Upload release TEST APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-player-release-TEST-apk
+          path: android-app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload obfuscation symbols (TEST)
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-player-release-TEST-symbols
+          path: android-app/build/symbols
+          if-no-files-found: warn
+          retention-days: 30
