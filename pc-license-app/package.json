@@ -7,7 +7,9 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "check": "node --check src/main.js && node --check src/preload.js && node --check src/renderer/app.js && node --check src/protocol.js && node --check src/bundle.js && node --check src/issuer.js"
+    "check": "node --check src/main.js && node --check src/preload.js && node --check src/renderer/app.js && node --check src/protocol.js && node --check src/bundle.js && node --check src/issuer.js",
+    "dist:win": "electron-builder --win --x64",
+    "pack:win": "electron-builder --win --x64 --dir"
   },
   "dependencies": {
     "node-forge": "^1.4.4",
@@ -15,6 +17,38 @@
   },
   "devDependencies": {
     "electron": "^45.5.0",
+    "electron-builder": "^26.15.3",
     "yauzl": "^3.4.0"
+  },
+  "build": {
+    "appId": "com.student.licensedesk",
+    "productName": "Student License Desk",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "Student-License-Desk-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }

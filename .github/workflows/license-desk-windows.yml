@@ -1,0 +1,76 @@
+name: License Desk (Windows) — Build Installer
+
+# Real PC version for Windows (instructor PC).
+# Builds NSIS installer + portable EXE with electron-builder on windows-latest.
+# Download the artifact, run it on your Windows PC, create your instructor
+# identity there. Only the PUBLIC key from that identity goes into the
+# real Student Player APK build. Never share the private key / passphrase.
+
+on:
+  push:
+    branches: [main, "arena/*"]
+    paths:
+      - "pc-license-app/**"
+      - ".github/workflows/license-desk-windows.yml"
+  pull_request:
+    paths:
+      - "pc-license-app/**"
+      - ".github/workflows/license-desk-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: License Desk — Windows x64 installer
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: pc-license-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: pc-license-app/package-lock.json
+
+      - name: Node version
+        run: node --version; npm --version
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests (7 tests expected)
+        run: npm test
+
+      - name: Syntax check
+        run: npm run check
+
+      - name: Electron version (smoke)
+        run: npx electron --version
+
+      - name: Build Windows installer + portable (electron-builder)
+        run: npm run dist:win
+
+      - name: Verify build output
+        run: |
+          Get-ChildItem -Path dist -Recurse | Select-Object FullName, Length
+          $exe = Get-ChildItem -Path dist -Filter *.exe -Recurse
+          if (-not $exe) { Write-Error "No .exe found in dist/"; exit 1 }
+          $exe | ForEach-Object { Write-Host "$($_.Name)  $([math]::Round($_.Length/1MB,1)) MB" }
+
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: license-desk-windows-x64
+          path: |
+            pc-license-app/dist/*.exe
+            pc-license-app/dist/*.yml
+            pc-license-app/dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 30
