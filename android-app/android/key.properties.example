@@ -1,0 +1,6 @@
+# Copy to android/key.properties (gitignored) and fill in your release key.
+# Use an absolute path for storeFile and keep this file off shared drives.
+storeFile=/absolute/path/to/student-release.jks
+storePassword=REPLACE_ME
+keyAlias=student-release
+keyPassword=REPLACE_ME

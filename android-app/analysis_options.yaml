@@ -1,0 +1,10 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Flutter 3.50 deprecates material.dart, but it remains the supported API
+    # for earlier stable SDKs targeted by this app.
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - android/**

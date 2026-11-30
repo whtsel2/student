@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'">
+  <title>Student · License Desk</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">S<span>·</span></div><div><strong>Student</strong><small>LICENSE DESK</small></div></div>
+      <div class="side-label">YOUR WORKSPACE</div>
+      <nav aria-label="Course preparation steps">
+        <a href="#identity" class="side-link"><span class="side-num">01</span> Instructor key</a>
+        <a href="#recipient" class="side-link"><span class="side-num">02</span> Recipient</a>
+        <a href="#content" class="side-link"><span class="side-num">03</span> Course media</a>
+        <a href="#export" class="side-link"><span class="side-num">04</span> Export bundle</a>
+      </nav>
+      <div class="side-bottom"><span class="offline-dot"></span><strong>Offline by design</strong><p>Your course files and signing key stay on this computer.</p><small>STUDENT / v0.1</small></div>
+    </aside>
+    <main class="main">
+      <header class="page-header"><div><div class="eyebrow">INSTRUCTOR STUDIO <span class="eyebrow-line"></span> COURSE DELIVERY</div><h1>Prepare a protected course.</h1><p>Pair a student's device, add your lesson, and send one encrypted file.</p></div><div class="header-badge"><span class="offline-dot"></span> No internet needed</div></header>
+      <div id="notice" class="notice" role="status" hidden></div>
+
+      <section id="identity" class="panel">
+        <div class="panel-head"><div class="step-icon">01</div><div><h2>Instructor identity</h2><p>Only your signing key can issue courses this app will recognize.</p></div><span id="identity-badge" class="status-badge">Checking…</span></div>
+        <div id="setup-box" class="setup-row" hidden><div><strong>Create your signing key</strong><p>Choose a passphrase you'll use each time you publish. Back up the encrypted key file afterward.</p></div><div class="setup-actions"><input id="new-passphrase" type="password" placeholder="Passphrase · 12+ characters" autocomplete="new-password" aria-label="New instructor passphrase"><button id="create-key" class="btn btn-dark" type="button">Create identity <span>↗</span></button></div></div>
+        <div id="identity-info" class="identity-info" hidden><div class="identity-copy"><div class="field-label">ISSUER PUBLIC KEY <span>· Add to the Android build once</span></div><div class="copy-line"><code id="public-key"></code><button id="copy-key" class="icon-button" type="button" title="Copy public key" aria-label="Copy public key">⧉</button></div><small id="key-path"></small></div><div class="identity-seal" aria-hidden="true">✓<span>READY</span></div></div>
+      </section>
+
+      <section id="recipient" class="panel">
+        <div class="panel-head"><div class="step-icon">02</div><div><h2>Student's device</h2><p>They only need to copy one code from their Android app and send it to you.</p></div></div>
+        <label class="field-label" for="registration">REGISTRATION CODE</label>
+        <textarea id="registration" rows="3" spellcheck="false" placeholder="Paste the STU1. registration code sent by the student"></textarea>
+        <div class="field-footer"><span id="registration-status">Their private device key never leaves their phone.</span><button id="check-code" class="btn btn-quiet" type="button">Check code <span>→</span></button></div>
+      </section>
+
+      <section id="content" class="panel">
+        <div class="panel-head"><div class="step-icon">03</div><div><h2>Course content</h2><p>MP4 video and slide images, stitched together by timestamps.</p></div></div>
+        <div class="field-grid"><div><label class="field-label" for="course-id">COURSE ID</label><input id="course-id" type="text" maxlength="64" placeholder="e.g. algebra-101" spellcheck="false"></div><div><label class="field-label" for="course-title">COURSE TITLE</label><input id="course-title" type="text" maxlength="120" placeholder="e.g. Algebra · Unit One"></div></div>
+        <div class="media-picker"><div class="media-icon">▶</div><div class="media-text"><strong id="video-name">No video selected</strong><span>MP4 · H.264 recommended for Android playback</span></div><button id="choose-video" class="btn btn-outline" type="button">Choose video</button></div>
+        <div class="slides-heading"><div><h3>Presentation slides <span id="slide-count">0 slides</span></h3><p>Export PowerPoint slides as PNG, JPEG or WebP images.</p></div><button id="choose-slides" class="btn btn-outline" type="button">+ Add images</button></div>
+        <div id="slides-empty" class="empty-slides">No slides yet. Add images and set when each one should appear.</div>
+        <div id="slides-list" class="slides-list" aria-label="Slide timings"></div>
+        <div class="timing-note"><strong>Timing tip</strong> First slide starts at 00:00. Use mm:ss or hh:mm:ss for each next slide. Use the arrows to change their order.</div>
+      </section>
+
+      <section id="export" class="panel export-panel">
+        <div class="panel-head"><div class="step-icon">04</div><div><h2>Encrypt &amp; export</h2><p>Each bundle is encrypted for one registered device.</p></div></div>
+        <div class="field-grid"><div><label class="field-label" for="expiry">EXPIRES ON <span>· optional, UTC date</span></label><input id="expiry" type="date"></div><div><label class="field-label" for="passphrase">INSTRUCTOR PASSPHRASE</label><input id="passphrase" type="password" placeholder="Unlock signing key" autocomplete="current-password"></div></div>
+        <div class="export-row"><button id="choose-destination" class="btn btn-outline" type="button">Choose output file</button><span id="destination" class="destination-label">No destination selected · .stcourse</span></div>
+        <div class="export-footer"><div class="security-note"><span class="lock-icon">◇</span><span>Encrypted video + slides<br><small>Signed, device-bound, shareable as one file</small></span></div><button id="issue" class="btn btn-primary" type="button">Create course bundle <span>↗</span></button></div>
+        <div id="progress-wrap" class="progress-wrap" hidden><div class="progress-label"><span id="progress-stage">Preparing…</span><span id="progress-percent">0%</span></div><div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div></div>
+        <div id="success" class="success" role="status" hidden></div>
+      </section>
+      <footer class="footer">Student License Desk <span>·</span> Fully offline <span>·</span> One student device per bundle</footer>
+    </main>
+  </div>
+</body>
+</html>

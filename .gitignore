@@ -1,0 +1,22 @@
+node_modules/
+.DS_Store
+.idea/
+*.iml
+*.log
+*.stcourse
+*.partial
+*.pem
+pc-license-app/dist/
+android-app/.dart_tool/
+android-app/.flutter-plugins*
+android-app/.packages
+android-app/build/
+android-app/android/.gradle/
+android-app/android/local.properties
+android-app/android/key.properties
+android-app/android/captures/
+android-app/android/app/build/
+android-app/ios/
+# Downloaded Drive source archive (unpacked into repo root; do not commit ZIP)
+google_drive/
+*.zip
