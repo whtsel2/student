@@ -20,6 +20,11 @@ name: Student Player (Android) — PRODUCTION Release (manual, secrets)
 # your Android signing keystore locally. See docs/THREAT_MODEL.md.
 
 on:
+  # workflow_dispatch needs the file on the default branch, so also
+  # trigger on push to arena/* while this branch is not yet merged.
+  # After merging to main, remove the push trigger to keep it manual-only.
+  push:
+    branches: [main, "arena/*"]
   workflow_dispatch:
     inputs:
       issuer_public_key:
