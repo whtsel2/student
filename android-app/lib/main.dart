@@ -19,7 +19,7 @@ class StudentApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Student Player',
+    title: 'Course',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       useMaterial3: true,
